@@ -11,6 +11,3 @@
 
 %:
 	dh $@
-
-override_dh_installmodules:
-	dh_installmodules --name=ev3
