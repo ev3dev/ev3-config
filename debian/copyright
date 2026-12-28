@@ -8,6 +8,17 @@ Files: src/* apt/* Makefile
 Copyright: 2026 David Lechner <david@lechnology.com>
 License: Expat
 
+Files: src/boot-logo.xbm
+Copyright: Ralph Hempel
+License: Proprietary
+Comment: This is the ev3dev logo, redrawn for the display of the EV3.
+
+Files: src/font-6x10.h
+Copyright: none
+License: public-domain
+ "Public domain font. Share and enjoy." This is the font 6x10 from the package
+ font-misc-misc of X.Org.
+
 License: GPL-3.0+
  This program is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -43,3 +54,8 @@ License: Expat
  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  SOFTWARE.
+
+License: Proprietary
+ This is the logo of the ev3dev project. The licenses of the other files in this
+ package do not apply to it. It may be distributed as a part of this package. All
+ other rights are reserved.

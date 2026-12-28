@@ -1,14 +1,16 @@
 # flash-kernel boot script for the LEGO MINDSTORMS EV3.
 #
 # The ev3dev u-boot loads this from /boot on the ext4 root (mmc 0:2). It
-# loads the kernel and device tree from the same partition and boots without
-# an initrd: the MMC driver and ext4 are built into the kernel.
+# loads the kernel, device tree and a small initramfs from the same partition.
+# It also works without the initramfs: the MMC driver and ext4 are built into
+# the kernel.
 #
 # uEnv.txt on the FAT partition can set these:
 #   fdtfile           another device tree
 #   fdt_overlays      device tree overlays, such as "da850-lego-ev3-adafruit18"
 #   display_rotation  90 or 270, for the Adafruit display
 #   console           the kernel console
+#   boot_progress     "no" to see the messages of the startup, not a progress bar
 
 if test -n "${console}"; then
   setenv bootargs "${bootargs} console=${console}"
@@ -18,6 +20,20 @@ fi
 # fbcon=margin:7: the 2 unused columns of pixels on the right are white, not black.
 # To add your own options, change /etc/default/flash-kernel and run flash-kernel.
 setenv ev3_bootargs "root=/dev/mmcblk0p2 rw rootwait fw_devlink=off fbcon=margin:7 vt.global_cursor_default=0"
+
+# This small initramfs shows a progress bar, mounts the SD card and starts systemd.
+# fbcon=map:1: the kernel does not draw its messages on the display. The program in
+# the initramfs turns that on again when the progress bar is on the screen.
+setenv initramfs -
+if test "${boot_progress}" != "no"; then
+  if load mmc 0:2 ${ramdisk_addr_r} /usr/lib/ev3-config/boot-progress.cpio; then
+    if test "${filesize}" != "0"; then
+      setenv initramfs ${ramdisk_addr_r}:${filesize}
+      setenv ev3_bootargs "${ev3_bootargs} fbcon=map:1"
+    fi
+  fi
+fi
+
 setenv bootargs "${ev3_bootargs} @@LINUX_KERNEL_CMDLINE_DEFAULTS@@ ${bootargs} @@LINUX_KERNEL_CMDLINE@@"
 @@UBOOT_ENV_EXTRA@@
 
@@ -53,4 +69,4 @@ if test -n "${fdt_overlays}"; then
 fi
 
 echo "Booting Debian @@KERNEL_VERSION@@..."
-bootz ${kernel_addr_r} - ${fdt_addr_r}
+bootz ${kernel_addr_r} ${initramfs} ${fdt_addr_r}

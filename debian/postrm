@@ -1,0 +1,10 @@
+#!/bin/sh
+
+set -e
+
+# The progress bar keeps the time of the last startup here.
+if [ "$1" = purge ]; then
+	rm -f /var/lib/ev3-boot-progress
+fi
+
+#DEBHELPER#

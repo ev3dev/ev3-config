@@ -1,7 +1,8 @@
 Source: ev3-config
 Priority: optional
 Maintainer: David Lechner <david@lechnology.com>
-Build-Depends: config-package-dev (>= 5.0), debhelper-compat (= 13), zram-tools
+Build-Depends: config-package-dev (>= 5.0), cpio, debhelper-compat (= 13), musl-dev,
+ zram-tools
 Standards-Version: 4.7.2
 Rules-Requires-Root: no
 Section: embedded
@@ -15,6 +16,6 @@ Depends: flash-kernel, parted, u-boot-tools, zram-tools, ${misc:Depends}, ${shli
 Provides: ${diverted-files}
 Conflicts: ${diverted-files}
 Replaces: ev3dev-console, ev3dev-ports
-Breaks: ev3dev-console, ev3dev-ports
+Breaks: ev3dev-console, ev3dev-ports, linux-image-ev3dev-ev3 (<< 58)
 Description: Configuration files for LEGO MINDSTORMS EV3.
  This package is only useful for LEGO MINDSTORMS EV3 running an ev3dev kernel.
