@@ -1,0 +1,11 @@
+# Only the ev3dev image enables this. It turns itself off after the first time.
+[Unit]
+Description=Grow the root file system to fill the SD card
+After=graphical.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/ev3-grow-root
+
+[Install]
+WantedBy=graphical.target

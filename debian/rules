@@ -11,3 +11,6 @@
 
 %:
 	dh $@ --with=config-package
+
+override_dh_installsystemd:
+	dh_installsystemd --name=ev3-grow-root --no-enable --no-start --no-stop-on-upgrade

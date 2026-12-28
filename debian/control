@@ -11,7 +11,7 @@ Vcs-Browser: https://github.com/ev3dev/ev3-config
 
 Package: ev3-config
 Architecture: armel
-Depends: flash-kernel, u-boot-tools, zram-tools, ${misc:Depends}, ${shlibs:Depends}
+Depends: flash-kernel, parted, u-boot-tools, zram-tools, ${misc:Depends}, ${shlibs:Depends}
 Provides: ${diverted-files}
 Conflicts: ${diverted-files}
 Replaces: ev3dev-console, ev3dev-ports
