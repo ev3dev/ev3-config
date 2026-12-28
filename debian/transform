@@ -1,0 +1,1 @@
+/etc/default/zramswap.ev3 sed -e 's/^PERCENT=/#PERCENT=/' -e 's/^SIZE=.*/SIZE=96/'
