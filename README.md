@@ -15,6 +15,8 @@ This Debian package contains settings for LEGO MINDSTORMS EV3 running ev3dev:
   help. To see the messages of the startup instead, for example when the kernel stops,
   add `boot_progress=no` to `/boot/flash/uEnv.txt`. This is also necessary if you
   change `root=` to something that is not a device file, such as `PARTUUID=`.
+* `ev3-shutdown-progress.service` runs the same program during shutdown. This time,
+  the bar gets shorter until the EV3 turns off or restarts.
 * `ev3-grow-root.service` grows the root file system to fill the SD card. Only the
   ev3dev image enables it. It turns itself off after the first time.
 

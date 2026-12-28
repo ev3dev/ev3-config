@@ -1,0 +1,12 @@
+[Unit]
+Description=Progress bar during shutdown
+DefaultDependencies=no
+Before=shutdown.target
+
+[Service]
+# The first @ sets the name of the program. systemd-shutdown does not kill programs
+# with a name that starts with @.
+ExecStart=@/usr/libexec/ev3-boot-progress @ev3-boot-progress
+
+[Install]
+WantedBy=halt.target poweroff.target reboot.target

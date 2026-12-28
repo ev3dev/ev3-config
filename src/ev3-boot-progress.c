@@ -6,6 +6,8 @@
 // becomes /sbin/init. So the bar is there several seconds before systemd could
 // start a service, and it can show what is wrong if the SD card does not work.
 //
+// ev3-shutdown-progress.service starts the same program when the EV3 shuts down.
+//
 // The bar follows the clock. It expects that this startup takes as long as the
 // last one, which is stored in TIME_FILE.
 //
@@ -27,6 +29,7 @@
 #include <sys/mman.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -39,6 +42,7 @@
 #define MIN_MS 10000
 #define MAX_MS 300000
 #define ROOT_ERROR_MS 10000
+#define SHUTDOWN_MS 14000
 
 // position in the picture
 #define BAR_X 19
@@ -445,6 +449,72 @@ static void show_progress(void)
 	}
 }
 
+static void ignore_signal(int signal)
+{
+	(void)signal;
+}
+
+// The bar gets shorter until the EV3 turns off or restarts. systemd does not kill this
+// program, because its name starts with "@".
+//
+// This has its own console, because systemd and other programs use tty1.
+static int show_shutdown(void)
+{
+	struct vt_mode normal_mode = { .mode = VT_AUTO };
+	struct itimerval second = { .it_interval.tv_sec = 1, .it_value.tv_sec = 1 };
+	int start = now_ms(), last_steps = STEPS, number, result;
+	char name[16];
+
+	fb = open("/dev/fb0", O_RDWR | O_CLOEXEC);
+	tty = open("/dev/tty0", O_RDWR | O_NOCTTY | O_CLOEXEC);
+	if (ioctl(tty, VT_OPENQRY, &number) < 0 || number < 1)
+		return 1;
+
+	close(tty);
+	snprintf(name, sizeof(name), "/dev/tty%d", number);
+	tty = open(name, O_RDWR | O_NOCTTY | O_CLOEXEC);
+
+	// This is still running when the SD card is not in use anymore.
+	mlockall(MCL_CURRENT | MCL_FUTURE);
+
+	// If the last program on this console was killed, the console still belongs to it.
+	// Then the kernel would undo KD_GRAPHICS when it switches.
+	ioctl(tty, VT_SETMODE, &normal_mode);
+
+	// Set KD_GRAPHICS first, so that the kernel does not draw text in between. It
+	// also keeps other programs from switching to another console.
+	if (ioctl(tty, KDSETMODE, KD_GRAPHICS) < 0)
+		return 1;
+
+	// The program on the screen has to agree. If it hangs, ask again each second until
+	// systemd has stopped it.
+	sigaction(SIGALRM, &(struct sigaction){ .sa_handler = ignore_signal }, NULL);
+	setitimer(ITIMER_REAL, &second, NULL);
+	do {
+		ioctl(tty, VT_ACTIVATE, number);
+		result = ioctl(tty, VT_WAITACTIVE, number);
+	} while (result < 0 && errno == EINTR);
+	setitimer(ITIMER_REAL, &(struct itimerval){ 0 }, NULL);
+
+	if (result < 0 || !open_screen()) {
+		ioctl(tty, KDSETMODE, KD_TEXT);
+		return 1;
+	}
+
+	draw_bar(STEPS);
+
+	for (;;) {
+		int steps = STEPS - bar_steps(now_ms() - start, SHUTDOWN_MS);
+
+		if (steps < last_steps) {
+			last_steps = steps;
+			draw_bar(steps);
+		}
+
+		usleep(SHUTDOWN_MS * 1000 / STEPS);
+	}
+}
+
 // Finds the last "NAME=..." in the options of the kernel.
 static const char *kernel_option(const char *name, const char *default_value)
 {
@@ -497,6 +567,9 @@ int main(int argc, char **argv)
 	pid_t child;
 
 	(void)argc;
+
+	if (getpid() != 1)
+		return show_shutdown();
 
 	mkdir("/dev", 0755);
 	mkdir("/proc", 0755);
