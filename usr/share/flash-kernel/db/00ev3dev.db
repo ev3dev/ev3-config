@@ -1,0 +1,31 @@
+# For each field, flash-kernel reads this directory until it finds the field, which
+# is slow on the EV3. This is why the name of this file starts with 00 and why the
+# fields that the EV3 does not need are here, too.
+
+Machine: LEGO MINDSTORMS EV3
+Kernel-Flavors: ev3
+Method: generic
+Boot-Script-Path: /boot/boot.scr
+DTB-Id: da850-lego-ev3.dtb
+U-Boot-Script-Name: bootscr.ev3dev
+Required-Packages: u-boot-tools
+Android-Boot-Device:
+Boot-DTB-Path:
+Boot-DTB-Path-Version:
+Boot-Device:
+Boot-Initrd-Path:
+Boot-Initrd-Path-Version:
+Boot-Kernel-Path:
+Boot-Kernel-Path-Version:
+Boot-Multi-Path:
+DTB-Append:
+DTB-Append-From:
+Machine-Id:
+Mtd-Initrd:
+Mtd-Kernel:
+U-Boot-Initrd-Address:
+U-Boot-Kernel-Address:
+U-Boot-Kernel-Entry-Point:
+U-Boot-Multi-Address:
+U-Boot-Script-Address:
+

@@ -1,0 +1,10 @@
+#!/bin/sh
+
+set -e
+
+#DEBHELPER#
+
+# Use the new boot script. If there is no kernel yet, installing one does this.
+if [ "$1" = configure ] && [ -n "$(linux-version list)" ]; then
+	flash-kernel
+fi

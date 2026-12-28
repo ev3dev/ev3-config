@@ -1,0 +1,56 @@
+# flash-kernel boot script for the LEGO MINDSTORMS EV3.
+#
+# The ev3dev u-boot loads this from /boot on the ext4 root (mmc 0:2). It
+# loads the kernel and device tree from the same partition and boots without
+# an initrd: the MMC driver and ext4 are built into the kernel.
+#
+# uEnv.txt on the FAT partition can set these:
+#   fdtfile           another device tree
+#   fdt_overlays      device tree overlays, such as "da850-lego-ev3-adafruit18"
+#   display_rotation  90 or 270, for the Adafruit display
+#   console           the kernel console
+
+if test -n "${console}"; then
+  setenv bootargs "${bootargs} console=${console}"
+fi
+
+# fw_devlink=off: saves udev from handling about 90 more devices during startup.
+# fbcon=margin:7: the 2 unused columns of pixels on the right are white, not black.
+# To add your own options, change /etc/default/flash-kernel and run flash-kernel.
+setenv ev3_bootargs "root=/dev/mmcblk0p2 rw rootwait fw_devlink=off fbcon=margin:7 vt.global_cursor_default=0"
+setenv bootargs "${ev3_bootargs} @@LINUX_KERNEL_CMDLINE_DEFAULTS@@ ${bootargs} @@LINUX_KERNEL_CMDLINE@@"
+@@UBOOT_ENV_EXTRA@@
+
+if test -z "${fdtfile}"; then
+  setenv fdtfile da850-lego-ev3.dtb
+fi
+
+@@UBOOT_PREBOOT_EXTRA@@
+
+setenv fdt_dir /boot/dtbs/@@KERNEL_VERSION@@
+
+load mmc 0:2 ${kernel_addr_r} /boot/vmlinuz-@@KERNEL_VERSION@@
+load mmc 0:2 ${fdt_addr_r} ${fdt_dir}/${fdtfile}
+
+if test -n "${fdt_overlays}"; then
+  fdt addr ${fdt_addr_r}
+  fdt resize 8192
+  setenv overlay_error
+  for name in ${fdt_overlays}; do
+    if load mmc 0:2 0xc0680000 /usr/lib/linux-image-@@KERNEL_VERSION@@/${name}.dtbo && fdt apply 0xc0680000; then
+      echo "Overlay ${name}"
+    else
+      setenv overlay_error 1
+    fi
+  done
+  # A failed "fdt apply" damages the device tree, so load it again.
+  if test -n "${overlay_error}"; then
+    echo "Overlay failed, using ${fdtfile} without overlays"
+    load mmc 0:2 ${fdt_addr_r} ${fdt_dir}/${fdtfile}
+  elif test -n "${display_rotation}"; then
+    fdt set /soc@1c00000/spi@30e000/display@1 rotation <${display_rotation}>
+  fi
+fi
+
+echo "Booting Debian @@KERNEL_VERSION@@..."
+bootz ${kernel_addr_r} - ${fdt_addr_r}

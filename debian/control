@@ -11,7 +11,7 @@ Vcs-Browser: https://github.com/ev3dev/ev3-config
 
 Package: ev3-config
 Architecture: armel
-Depends: ${misc:Depends}, ${shlibs:Depends}
+Depends: flash-kernel, u-boot-tools, ${misc:Depends}, ${shlibs:Depends}
 Replaces: ev3dev-console, ev3dev-ports
 Breaks: ev3dev-console, ev3dev-ports
 Description: Configuration files for LEGO MINDSTORMS EV3.
