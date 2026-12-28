@@ -1,0 +1,202 @@
+#!/usr/bin/python3
+"""Writes the names of the packages that ev3-apt-filter hides.
+
+usage: apt/select-packages > apt/hidden-packages
+
+This downloads the package lists of all sources that the ev3dev image uses. It
+is run by hand, for example when there is a new Debian release.
+"""
+
+import collections
+import gzip
+import lzma
+import re
+import sys
+import urllib.request
+
+EV3DEV = "http://archive.ev3dev.org/debian/dists/trixie/main"
+DEBIAN = [
+    f"http://deb.debian.org/{suite}/{component}"
+    # Newer versions come last.
+    for suite in (
+        "debian/dists/trixie",
+        "debian/dists/trixie-updates",
+        "debian-security/dists/trixie-security",
+    )
+    for component in ("main", "contrib", "non-free", "non-free-firmware")
+]
+
+HIDDEN_SECTIONS = """
+    cli-mono database debug doc education electronics fonts games gnome gnu-r
+    gnustep golang graphics hamradio haskell httpd introspection java javascript
+    kde libdevel lisp localization mail math metapackages news ocaml otherosfs
+    perl php ruby rust science tasks tex video web x11 xfce zope
+""".split()
+
+# Families of packages in the other sections.
+HIDDEN_NAMES = re.compile(r"""
+    .*-(dkms|doc|examples|gnome3?|kde|mingw.*|plasma|qt[56]?|source|tests
+      |theme|wayland)
+    | (ament|android|asterisk|bacula|budgie|ceph|cinder|crossbuild|dict
+      |education|ejabberd|elpa|erlang|fcitx5?|fence|forensics|fp|freeradius
+      |geany|glance|globus|gnat|gnome|google-android|kamailio|kde.*|keystone
+      |libreoffice|lomiri|neutron|nordugrid|nova|openhpi|pd|pike.*|plasma
+      |printer|prometheus|proftpd|qemu|qml6?|resource-agents|rime|ros|scim
+      |slurm|sssd|tryton|ukui|uim|xdg-desktop|xfce.*|xmms2|zabbix)(-.*|)
+    | (aspell|hunspell|hyphen|ibus|mythes|myspell|wfrench|witalian)(-.*|)
+    | python3-(azure|ceph|cinder|django|glance|horizon|keystone|neutron|nova
+      |openstack.*|os|oslo|pyside.*|pyqt6|ros.*|sphinx.*|trytond?|xstatic
+      |zope.*)([-.].*|)
+    | .*-(alpha|arc|hppa|hppa64|m68k|mips.*|or1k|powerpc.*|ppc64.*|riscv64|s390x
+      |sh4|sparc64|x32|loong64|loongarch64)(-linux-gnu.*|-cross)
+    | .*-(cross|cross-base)
+    """, re.X)
+
+# Packages that need one of these are desktop programs.
+DESKTOP_LIBRARIES = re.compile(r"""
+    libgtk(2|-3|-4|mm).* | libadwaita-.* | libqt[56](gui|widgets|quick).*
+    | gir1\.2-(gtk|adw|webkit).* | python3-pyqt.* | libwx.* | libwebkit.*
+    | libkf[56].* | libvte-.* | default-dbus-session-bus | xserver-xorg.*
+    """, re.X)
+
+# These are only useful for other packages.
+LIBRARY_SECTIONS = "libs oldlibs".split()
+LIBRARY_NAMES = re.compile(r".*-(common|data|l10n)")
+
+# The packages in the ev3dev image. They always stay, together with everything
+# that they depend on or recommend.
+IMAGE = """
+    alsa-utils avahi-daemon bash-completion beep bind9-host bluez brickd
+    brickman brickrun bsdmainutils ca-certificates connman console-runner
+    console-setup conspy curl dosfstools e2fsprogs espeak-ng ethtool
+    ev3dev-tools ev3dev-trixie-archive evtest fake-hwclock fbcat fbset fdisk
+    file firmware-ath9k-htc firmware-libertas firmware-linux-free
+    firmware-mediatek firmware-misc-nonfree firmware-realtek firmware-zd1211
+    flash-kernel fontconfig i2c-tools ifupdown iproute2 iptables iputils-ping
+    isc-dhcp-client keyutils kmod less libnss-mdns libnss-myhostname
+    libpam-systemd locales nano net-tools netbase netcat-openbsd netpbm parted
+    procps psmisc python3 python3-evdev python3-pil python3-serial screen ssh
+    sudo systemd-sysv tree usb-modeswitch usbutils util-linux-extra vim
+    vorbis-tools wget whiptail wireless-regdb wpasupplicant xfonts-100dpi
+    xfonts-75dpi xfonts-base xfonts-efont-unicode xfonts-efont-unicode-ib
+    xfonts-unifont xxd
+""".split()
+
+# These stay as well, together with everything that they depend on.
+TOOLS = """
+    arduino-mk avr-libc avra avrdude bdfresize bluez-tools bossa-cli
+    build-essential cargo cifs-utils cmake config-package-dev debhelper
+    default-jre-headless devscripts dfu-util digitemp dnsmasq emacs-nox
+    exfat-fuse exfatprogs fatresize ffmpeg fonts-terminus-otb fswebcam g++ gcc
+    gdb gdbserver gir1.2-glib-2.0 git golang-go graphicsmagick hfsplus hostapd
+    htop imagemagick ipython3 joy2key joystick jstest-gtk libbluetooth-dev
+    libdbus-1-dev libfreetype-dev libglib2.0-dev libi2c-dev libjpeg-dev
+    libncurses-dev libpng-dev libsdl2-dev libudev-dev libusb-1.0-0-dev lighttpd
+    locales-all lua5.4 make man-db minicom mono-runtime mosquitto
+    mosquitto-clients mpc mpd mpg123 msmtp-mta mtools nbc nginx-light nodejs
+    ntfs-3g nxt-firmware ofono openjdk-21-jre-headless openssh-server pcf2bdf
+    perl picocom pkg-config potrace psf-unifont python3-bluez python3-dev
+    python3-flask python3-gi python3-matplotlib python3-numpy python3-opencv
+    python3-paho-mqtt python3-pip python3-pygame python3-requests python3-rpyc
+    python3-scipy python3-setuptools python3-smbus python3-termcolor python3-usb
+    python3-venv python3-zmq rsync ruby rustc samba sox sqlite3 strace swig t2n
+    tmux usbmuxd valac xbitmaps xfonts-baekmuk xfonts-cyrillic xfonts-jmk
+    xfonts-mplus xfonts-shinonome xfonts-terminus xfonts-traditional xfonts-wqy
+    xpmutils zlib1g-dev
+""".split()
+
+
+def read(url, decompress):
+    with urllib.request.urlopen(url) as response:
+        entries = decompress(response.read()).decode().split("\n\n")
+    fields = [dict(re.findall(r"^([A-Za-z-]+): (.*)$", e, re.M)) for e in entries if e.strip()]
+    return {package["Package"]: package for package in fields}
+
+
+def section(package):
+    return package["Section"].split("/")[-1]
+
+
+def names(field):
+    """Returns a list with the alternatives for each dependency."""
+    return [
+        [re.match(r"[^\s:(]+", name.strip())[0] for name in group.split("|")]
+        for group in field.split(",")
+        if group.strip()
+    ]
+
+
+debian = {}
+for url in DEBIAN:
+    debian |= read(f"{url}/binary-armel/Packages.xz", lzma.decompress)
+ev3dev = read(f"{EV3DEV}/binary-armel/Packages.gz", gzip.decompress)
+packages = debian | ev3dev
+providers = collections.defaultdict(set)
+for name, package in packages.items():
+    providers[name].add(name)
+    for (provided,) in names(package.get("Provides", "")):
+        providers[provided].add(name)
+
+
+def dependencies(name, *fields):
+    for field in ("Pre-Depends", "Depends", *fields):
+        yield from names(packages[name].get(field, ""))
+
+
+def with_dependencies(start, *fields):
+    result = set()
+    todo = [name for name in start if name in packages]
+    while todo:
+        name = todo.pop()
+        if name in result:
+            continue
+        result.add(name)
+        for group in dependencies(name, *fields):
+            # Like apt, take the first alternative that exists.
+            for dependency in group:
+                if dependency in packages:
+                    todo.append(dependency)
+                    break
+                if providers[dependency]:
+                    todo.extend(providers[dependency])
+                    break
+    return result
+
+
+for name in IMAGE + TOOLS:
+    if name not in packages:
+        print(f"unknown package: {name}", file=sys.stderr)
+
+system = [n for n, p in debian.items() if p.get("Priority") in ("required", "important", "standard")]
+needed = with_dependencies([*system, *IMAGE, *ev3dev], "Recommends") | with_dependencies(TOOLS)
+kept = needed | {n for n, p in debian.items() if section(p) not in HIDDEN_SECTIONS and not HIDDEN_NAMES.fullmatch(n)}
+
+
+def desktop(name):
+    return any(all(DESKTOP_LIBRARIES.fullmatch(d) for d in group) for group in dependencies(name))
+
+
+kept -= {name for name in kept - needed if desktop(name)}
+
+
+def installable(name):
+    return all(any(providers[d] & kept for d in group) for group in dependencies(name))
+
+
+# Hide packages that need a hidden package, until there are none left.
+while broken := {name for name in kept - needed if not installable(name)}:
+    kept -= broken
+
+# Hide libraries that no other package needs.
+libraries = {
+    n
+    for n in kept - needed
+    if section(packages[n]) in LIBRARY_SECTIONS or LIBRARY_NAMES.fullmatch(n)
+}
+kept -= libraries - with_dependencies(kept - libraries)
+
+for name in sorted(needed):
+    if not installable(name):
+        print(f"missing dependencies: {name}", file=sys.stderr)
+print(f"{len(kept)} of {len(packages)} packages stay", file=sys.stderr)
+print("\n".join(sorted(packages.keys() - kept)))

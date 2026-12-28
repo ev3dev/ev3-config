@@ -1,0 +1,12 @@
+// "apt update" needs more memory than the EV3 has for the full package lists of
+// Debian. So this removes packages that are of little use on an EV3 from the
+// lists: desktop programs, large servers, games, documentation, most -dev
+// packages and more. Installed packages always stay in the lists. All hidden
+// names are in /usr/share/ev3-config/hidden-packages.
+//
+// To see all packages, put // in front of the last line and run:
+//   sudo rm -r /var/lib/apt/lists
+//   sudo apt update
+// Without more memory, such as a large swap file, this can make the EV3 stop
+// responding. To hide the packages again, remove the // and run "apt update".
+APT::Update::Post-Invoke { "[ ! -x /usr/libexec/ev3-apt-filter ] || /usr/libexec/ev3-apt-filter /usr/share/ev3-config/hidden-packages /var/lib/dpkg/status /var/lib/apt/lists/*_Packages || true"; };

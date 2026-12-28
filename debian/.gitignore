@@ -1,0 +1,7 @@
+/.debhelper/
+/debhelper-build-stamp
+/ev3-config/
+/files
+/*.debhelper
+/*.debhelper.log
+/*.substvars
