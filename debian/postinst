@@ -2,6 +2,13 @@
 
 set -e
 
+# The default volume for new images. This works because ALSA is not running while
+# the image is built. On a running system, ALSA saves the current volume to this
+# file when it shuts down, so keep the file if it is already there.
+if [ "$1" = configure ] && [ ! -e /var/lib/alsa/asound.state ]; then
+	install -D -m 644 /usr/share/ev3-config/asound.state /var/lib/alsa/asound.state
+fi
+
 #DEBHELPER#
 
 # Use the new boot script. If there is no kernel yet, installing one does this.
