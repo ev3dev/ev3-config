@@ -1,3 +1,15 @@
+ev3-config (2.4.0) trixie; urgency=medium
+
+  * Add settings that were plain files in the ev3dev image: apt, SSH, Avahi,
+    brickrun, process priority of the robot user, swap in compressed memory.
+  * Add the boot script and the flash-kernel entry for the EV3. Updating the
+    boot partition takes 14 instead of 96 seconds.
+  * Set the default volume on a new system.
+  * Add ev3-grow-root.service, which makes the root file system fill the SD
+    card. It is not enabled by default.
+
+ -- David Lechner <david@lechnology.com>  Sun, 27 Dec 2026 20:28:08 -0600
+
 ev3-config (2.3.0) trixie; urgency=medium
 
   * Hide packages from apt that are of little use on an EV3. With the
