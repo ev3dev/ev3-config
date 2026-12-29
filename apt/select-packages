@@ -67,7 +67,7 @@ LIBRARY_NAMES = re.compile(r".*-(common|data|l10n)")
 # that they depend on or recommend.
 IMAGE = """
     alsa-utils avahi-daemon bash-completion beep bind9-host bluez brickd
-    brickman brickrun bsdmainutils ca-certificates connman console-runner
+    brickman brickrun bsdmainutils ca-certificates connman
     console-setup conspy curl dosfstools e2fsprogs espeak-ng ethtool
     ev3dev-tools ev3dev-trixie-archive evtest fake-hwclock fbcat fbset fdisk
     file firmware-ath9k-htc firmware-libertas firmware-linux-free
