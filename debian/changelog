@@ -1,8 +1,8 @@
-ev3-config (2.5.1) UNRELEASED; urgency=medium
+ev3-config (2.5.1) trixie; urgency=medium
 
   * Fix enlarging the partition to the size of the SD card at the first start.
 
- -- David Lechner <david@lechnology.com>  Mon, 28 Dec 2026 21:10:00 -0600
+ -- David Lechner <david@lechnology.com>  Mon, 28 Dec 2026 21:18:37 -0600
 
 ev3-config (2.5.0) trixie; urgency=medium
 
