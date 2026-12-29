@@ -2,12 +2,14 @@
 # Grow the root partition and file system to fill the SD card.
 set -e
 
-# In script mode parted can refuse to resize a mounted partition. The fallback
-# answers its question. http://unix.stackexchange.com/a/202872/91467
-parted --script /dev/mmcblk0 unit % resizepart 2 100% || \
-    echo 'unit % resizepart 2 Yes 100%' | parted ---pretend-input-tty /dev/mmcblk0
-partprobe /dev/mmcblk0
-resize2fs /dev/mmcblk0p2
+disk=/dev/mmcblk0
+part=2
+
+# Only the size of the partition changes. sfdisk cannot tell the kernel about it
+# while the partition is mounted, but partx can.
+echo ', +' | sfdisk --force --no-reread --no-tell-kernel --wipe-partitions never -N "$part" "$disk"
+partx --update --nr "$part" "$disk"
+resize2fs "${disk}p$part"
 
 # A systemd reload takes over a minute on the EV3 during boot. Services lose
 # their D-Bus connection meanwhile, and logind does not get it back.
